@@ -3,86 +3,91 @@ import { DomainError } from '../errors/domain.errors';
 import {
   Loan,
   LoanFilters,
-  LoanRepository
+  LoanRepository,
 } from '../repositories/loan.repository';
 
 export class LoanService {
-  constructor(private readonly loanRepository: LoanRepository) {}
+  constructor(
+    private readonly loanRepository: LoanRepository
+  ) {}
 
+  // Crear un préstamo
   public async createLoan(input: ICreateLoanDTO): Promise<Loan> {
-    if (!Number.isInteger(input.numeroPc) || input.numeroPc <= 0) {
+    if (!(await this.loanRepository.isActiveInstructor(input.instructorId))) {
       throw new DomainError(
         'VALIDATION_ERROR',
-        'El número de PCs debe ser un entero positivo.'
+        'El instructor seleccionado no existe o no está activo.'
       );
     }
 
-    return this.loanRepository.create({
-      roomId: input.roomId.toLowerCase(),
-      instructorId: input.instructorId.toLowerCase(),
-      guardaId: input.guardaId.toLowerCase(),
-      numeroPc: input.numeroPc
-    });
+    return this.loanRepository.create(input);
   }
 
-  public async getLoans(filters: LoanFilters = {}): Promise<Loan[]> {
-    if (filters.roomId !== undefined && !this.isUuid(filters.roomId)) {
-      throw new DomainError(
-        'VALIDATION_ERROR',
-        'El filtro roomId debe ser un UUID válido.'
-      );
-    }
-    return this.loanRepository.findAll({
-      roomId: filters.roomId?.toLowerCase()
-    });
+  // Obtener todos los préstamos con filtros opcionales
+  public getLoans(filters: LoanFilters = {}): Promise<Loan[]> {
+    return this.loanRepository.findAll(filters);
   }
 
-  public async getLoanDetail(id: number): Promise<Loan> {
-    this.validateId(id);
+  // Obtener el detalle de un préstamo por su ID
+  public async getLoanDetail(
+    id: string,
+    ownership: Pick<LoanFilters, 'instructorId' | 'guardaId'> = {}
+  ): Promise<Loan> {
     const loan = await this.loanRepository.findById(id);
+
     if (!loan) {
       throw new DomainError(
         'NOT_FOUND',
         `No existe un préstamo con identificador ${id}.`
       );
     }
+
+    if (
+      (ownership.instructorId && loan.instructorId !== ownership.instructorId) ||
+      (ownership.guardaId && loan.guardaId !== ownership.guardaId)
+    ) {
+      throw new DomainError(
+        'FORBIDDEN',
+        'No tienes permiso para consultar este préstamo.'
+      );
+    }
+
     return loan;
   }
 
-  public async acceptLoan(id: number): Promise<Loan> {
-    this.validateId(id);
+  // Aceptar y firmar un préstamo
+  public async acceptLoan(id: string, instructorId: string): Promise<Loan> {
+    await this.getLoanDetail(id, { instructorId });
+
     const updatedLoan = await this.loanRepository.updateStatus(
       id,
       'PENDIENTE_APROBACION',
       'APROBADO_Y_FIRMADO'
     );
+
     if (updatedLoan) {
       return updatedLoan;
     }
 
     const currentLoan = await this.loanRepository.findById(id);
+
     if (!currentLoan) {
       throw new DomainError(
         'NOT_FOUND',
         `No existe un préstamo con identificador ${id}.`
       );
     }
+
+    if (currentLoan.instructorId !== instructorId) {
+      throw new DomainError(
+        'FORBIDDEN',
+        'No tienes permiso para aceptar este préstamo.'
+      );
+    }
+
     throw new DomainError(
       'CONFLICT',
       'El préstamo ya fue aceptado y no puede aceptarse nuevamente.'
     );
-  }
-
-  private validateId(id: number): void {
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new DomainError(
-        'VALIDATION_ERROR',
-        'El identificador del préstamo debe ser un entero positivo.'
-      );
-    }
-  }
-
-  private isUuid(value: string): boolean {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
   }
 }

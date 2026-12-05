@@ -1,9 +1,11 @@
-import { ICreateAmbientesDTO, EstadoAmbiente } from '../dtos/Ambientes.dto';
+import { EstadoAmbiente, ICreateAmbientesDTO } from '../dtos/Ambientes.dto';
 
-export interface Ambiente extends ICreateAmbientesDTO {
-  id: number;
-  estado: EstadoAmbiente; // Asegura que en la entidad devuelta el estado siempre esté definido
-  createdAt: string;
+export interface Ambiente {
+  id: string;
+  nombre: string;
+  bloque: string;
+  capacidadPcs: number;
+  estado: EstadoAmbiente;
 }
 
 export interface AmbienteFilters {
@@ -14,9 +16,9 @@ export interface AmbienteFilters {
 export interface AmbienteRepository {
   create(input: ICreateAmbientesDTO): Promise<Ambiente>;
   findAll(filters?: AmbienteFilters): Promise<Ambiente[]>;
-  findById(id: number): Promise<Ambiente | null>;
+  findById(id: string): Promise<Ambiente | null>;
   update(
-    id: number,
+    id: string,
     input: Partial<ICreateAmbientesDTO>
   ): Promise<Ambiente | null>;
 }

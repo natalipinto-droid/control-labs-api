@@ -4,5 +4,5 @@ export interface ICreateAmbientesDTO {
   nombre: string;
   bloque: string;
   capacidadPcs: number;
-  estado?: EstadoAmbiente; // Es opcional porque en la BD tiene un DEFAULT 'OPERATIVO'
+  estado: EstadoAmbiente; // Es opcional porque en la BD tiene un DEFAULT 'OPERATIVO'
 }

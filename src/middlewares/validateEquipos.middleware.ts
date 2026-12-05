@@ -39,15 +39,23 @@ const isCreateEquiposDTO = (value: unknown): value is ICreateEquiposDTO => {
   ];
 
   // Validaciones individuales de cada campo según la base de datos
-  const isValidPlacaSena = typeof equipo.placaSena === 'string' && equipo.placaSena.trim() !== '';
-  const isValidCodigoActivo = typeof equipo.codigoActivo === 'string' && equipo.codigoActivo.trim() !== '';
-  const isValidTipo = typeof equipo.tipo === 'string' && validTipos.includes(equipo.tipo as TipoEquipo);
+  const isValidPlacaSena =
+    typeof equipo.placaSena === 'string' &&
+    equipo.placaSena.trim() !== '' &&
+    equipo.placaSena.trim().length <= 60;
+  const isValidCodigoActivo =
+    typeof equipo.codigoActivo === 'string' &&
+    equipo.codigoActivo.trim() !== '' &&
+    equipo.codigoActivo.trim().length <= 60;
+  const isValidTipo =
+    typeof equipo.tipo === 'string' && validTipos.includes(equipo.tipo as TipoEquipo);
   const isValidRoomId = isUuid(equipo.roomId);
-  
+
   // 'estado' es opcional porque la BD tiene un DEFAULT 'OPERATIVO'
   const isValidEstado =
     equipo.estado === undefined ||
-    (typeof equipo.estado === 'string' && validEstados.includes(equipo.estado as EstadoEquipo));
+    (typeof equipo.estado === 'string' &&
+      validEstados.includes(equipo.estado as EstadoEquipo));
 
   return (
     isValidPlacaSena &&
@@ -67,6 +75,7 @@ export const validateEquipoPayload = (
   if (!isCreateEquiposDTO(body)) {
     res.status(400).json({
       success: false,
+      code: 'VALIDATION_ERROR',
       error: 'Datos del equipo inválidos.'
     });
     return;

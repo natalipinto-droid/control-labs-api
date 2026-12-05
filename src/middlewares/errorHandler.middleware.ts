@@ -1,4 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
+import { DomainError, DomainErrorCode } from '../errors/domain.errors';
+
+const domainErrorStatus: Record<DomainErrorCode, number> = {
+    VALIDATION_ERROR: 400,
+    UNAUTHORIZED: 401,
+    FORBIDDEN: 403,
+    NOT_FOUND: 404,
+    CONFLICT: 409
+};
 
 export const globalErrorHandler = (
     err: unknown,
@@ -11,6 +20,15 @@ export const globalErrorHandler = (
         return;
     }
 
+    if (err instanceof DomainError) {
+        res.status(domainErrorStatus[err.code]).json({
+            success: false,
+            code: err.code,
+            error: err.message
+        });
+        return;
+    }
+
     if (
         typeof err === 'object' &&
         err !== null &&
@@ -19,6 +37,7 @@ export const globalErrorHandler = (
     ) {
         res.status(400).json({
             success: false,
+            code: 'VALIDATION_ERROR',
             error: 'El cuerpo JSON está malformado.'
         });
         return;
